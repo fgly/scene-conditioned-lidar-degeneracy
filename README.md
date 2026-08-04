@@ -208,8 +208,7 @@ If you find this repository useful, please cite:
 
 ## Acknowledgements
 
-This implementation uses a PointNeXt-style point-cloud backbone. The manuscript experiments use GEODE samples.
-This implementation uses a [PointNeXt-style](https://thisparticle.github.io/geode/?utm_source=chatgpt.com) point-cloud backbone. The manuscript experiments use samples from the [GEODE dataset](https://thisparticle.github.io/geode/?utm_source=chatgpt.com).
+This implementation uses a [PointNeXt-style](https://github.com/guochengqian/pointnext?utm_source=chatgpt.com) point-cloud backbone. The manuscript experiments use samples from the [GEODE dataset](https://thisparticle.github.io/geode/?utm_source=chatgpt.com).
 
 ## License
 
