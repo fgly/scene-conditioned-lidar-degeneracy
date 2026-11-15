@@ -3,16 +3,16 @@
   "selection": "Post-hoc minimum full-trajectory PointNeXt APE among recorded candidates per sequence; matched baseline from the same configuration.",
   "files": {
     "../../assets/offroad3_pointcloud.png": {
-      "sha256": "d98bf2b7360182b56e1d44660bee536a6c9e18c4ac30b83254a6bfc9eee39476",
-      "bytes": 679351
+      "sha256": "f03b8d2c5e0953c0ab91b46953b82b91fb830a7784c42695772c827b75230942",
+      "bytes": 2306194
     },
     "../../assets/oxford_cc03_pointcloud.png": {
-      "sha256": "d768ee9841f0e49b19b00a34563f8e892384695b45e6163943492665fdbbd7d1",
-      "bytes": 525158
+      "sha256": "cdf95cbdbb9e978c147c678bad3236b4d855b36d0958528e332711c9d44c9e9e",
+      "bytes": 1851482
     },
     "../../assets/tunneling4_pointcloud.png": {
-      "sha256": "6a892faa9f4b27928654291fae2d4606c8bc8120a849f4a8d5d207bd022f7b91",
-      "bytes": 186102
+      "sha256": "2120ff3d7c041e7a7596bffc11ed71cef77dd20c841f33f1fb374aac69434abc",
+      "bytes": 876281
     },
     ".gitattributes": {
       "sha256": "691170bf5ae596920254c96dbcc69e133e47395efe949d885bd5d341f96508a3",
