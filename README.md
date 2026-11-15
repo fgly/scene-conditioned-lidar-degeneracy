@@ -18,6 +18,21 @@ Demo video: [YouTube](https://www.youtube.com/watch?v=wnZXSvyz6-0)
 
 The pipeline contains two parts: offline geometric label generation and an online degeneracy prior network. The offline stage generates scene degeneracy labels and tunnel-axis direction labels from point-cloud geometric statistics. The online stage uses a PointNeXt backbone to predict the degeneracy state and direction prior from a single LiDAR scan.
 
+Representative accumulated point clouds from the downstream validation sequences (height-colored top views; red lines show the integrated trajectory):
+
+<table>
+  <tr>
+    <th>Tunnel: GEODE Tunneling4 Alpha</th>
+    <th>Open: GEODE Offroad3 Beta</th>
+    <th>Everyday environment: Oxford CC03</th>
+  </tr>
+  <tr>
+    <td width="33%"><img src="assets/tunneling4_pointcloud.png" alt="Accumulated tunnel point cloud from GEODE Tunneling4 Alpha" width="100%"></td>
+    <td width="33%"><img src="assets/offroad3_pointcloud.png" alt="Accumulated open-area point cloud from GEODE Offroad3 Beta" width="100%"></td>
+    <td width="33%"><img src="assets/oxford_cc03_pointcloud.png" alt="Accumulated everyday-environment point cloud from Oxford CC03" width="100%"></td>
+  </tr>
+</table>
+
 ## Demo
 
 The replay dashboard shows the input point cloud, geometric statistics, predicted scene label, and direction-bin output.
@@ -213,3 +228,9 @@ This implementation uses a [PointNeXt-style](https://github.com/guochengqian/poi
 ## License
 
 This project is released under the MIT License. See [LICENSE](LICENSE).
+
+## Downstream SLAM Validation
+
+PointNeXt scene and tunnel-axis predictions are integrated into [KISS-ICP v0.3.0](https://github.com/PRBonn/kiss-icp/tree/v0.3.0) to suppress selected translation corrections before map and motion-state updates. In the three illustrated configurations, APE RMSE changes from **0.2483 to 0.2283 m** on Tunneling4 and **9.2929 to 1.7328 m** on Offroad3; Oxford CC03 changes from **0.07125 to 0.07228 m**, with slightly lower PIE10. These are post-hoc selected configurations with matched baselines; gains are configuration-dependent, and Offroad3 may overlap the training sources.
+
+See [integration code, configurations, paired results, and reproduction instructions](experiments/kiss_icp/README.md). Only the integration patch is included; KISS-ICP is obtained separately from its original project.

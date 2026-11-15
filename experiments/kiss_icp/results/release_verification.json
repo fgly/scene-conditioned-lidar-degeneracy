@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-15",
+  "scope": "Packaging validation; complete historical trajectories rescored, native replay limited to first 20 scans per sequence.",
+  "environment": {
+    "native": "WSL Ubuntu 20.04",
+    "compiler": "GCC 9.4.0",
+    "cmake": "3.22.1",
+    "inference": "Windows Python 3.11 / PyTorch 2.7.1+cu118 / RTX 4070 SUPER"
+  },
+  "upstream_commit": "460c6f2cc3616c122c42006898036df9c20b636f",
+  "fresh_build_from_upstream_core": true,
+  "native_tests": {
+    "passed": 3,
+    "checks": [
+      "geometry",
+      "state",
+      "weights"
+    ],
+    "release_assertions_enabled": true
+  },
+  "python_tests": {
+    "passed": 4,
+    "checks": [
+      "fixed_scale_alignment",
+      "reference_gaps",
+      "training_fps_cpu_cuda",
+      "signed_native_point_times"
+    ]
+  },
+  "native_replay_prefix_checks": [
+    {
+      "sequence": "tunneling4",
+      "frames": 20,
+      "disabled_byte_identical_to_original": true,
+      "A_max_abs_difference_from_archive": 0.0,
+      "B_max_abs_difference_from_archive": 0.0
+    },
+    {
+      "sequence": "offroad3",
+      "frames": 20,
+      "disabled_byte_identical_to_original": true,
+      "A_max_abs_difference_from_archive": 0.0,
+      "B_max_abs_difference_from_archive": 0.0
+    },
+    {
+      "sequence": "oxford_cc03",
+      "frames": 20,
+      "disabled_byte_identical_to_original": true,
+      "A_max_abs_difference_from_archive": 0.0,
+      "B_max_abs_difference_from_archive": 0.0
+    }
+  ],
+  "raw_bag_decoder_first_scan": {
+    "tunneling4": {
+      "points": 27628,
+      "packed_bytes_identical": true
+    },
+    "offroad3": {
+      "points": 35548,
+      "packed_bytes_identical": true
+    },
+    "oxford_cc03": {
+      "points": 76140,
+      "packed_bytes_identical": true
+    }
+  },
+  "pointnext_first_tunnel_batch": {
+    "frames": 16,
+    "max_probability_absolute_difference": 0.0,
+    "checkpoint_strict_load": true
+  },
+  "saved_full_trajectory_metric_recalculation": {
+    "paired_sequences": 3,
+    "trajectories": 6,
+    "maximum_required_absolute_tolerance_m": 1e-08,
+    "all_match": true,
+    "reference_supported_frames": {
+      "tunneling4": 1829,
+      "offroad3": 2720,
+      "oxford_cc03": 3123
+    },
+    "PIE10_pairs": {
+      "tunneling4": 1801,
+      "offroad3": 1189,
+      "oxford_cc03": 3113
+    }
+  },
+  "full_native_replays_repeated": false,
+  "all_original_neural_predictions_repeated": false,
+  "git_checks": {
+    "only_existing_file_modified": "README.md",
+    "added_pointcloud_pngs": 3,
+    "duplicate_asset_contents": 0,
+    "local_readme_links_resolve": true,
+    "staged_diff_whitespace_check_passed": true,
+    "manifest_hashes_match_staged_git_blobs": true,
+    "fresh_windows_checkout_core_autocrlf_true_verified": true
+  }
+}

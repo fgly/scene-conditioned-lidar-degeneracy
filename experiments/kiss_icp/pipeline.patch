@@ -1,0 +1,44 @@
+--- a/cpp/kiss_icp/pipeline/KissICP.cpp
++++ b/cpp/kiss_icp/pipeline/KissICP.cpp
+@@ -68,11 +68,13 @@
+     const auto initial_guess = last_pose * prediction;
+ 
+     // Run icp
+-    const Sophus::SE3d new_pose = kiss_icp::RegisterFrame(source,         //
++    const Sophus::SE3d icp_pose = kiss_icp::RegisterFrame(source,         //
+                                                           local_map_,     //
+                                                           initial_guess,  //
+                                                           3.0 * sigma,    //
+                                                           sigma / 3.0);
++    const Sophus::SE3d new_pose = CorrectWeak(initial_guess, icp_pose, config_.weak,
++                                             weak_prediction, weak_diagnostics);
+     const auto model_deviation = initial_guess.inverse() * new_pose;
+     adaptive_threshold_.UpdateModelDeviation(model_deviation);
+     local_map_.Update(frame_downsample, new_pose);
+--- a/cpp/kiss_icp/pipeline/KissICP.hpp
++++ b/cpp/kiss_icp/pipeline/KissICP.hpp
+@@ -26,12 +26,14 @@
+ #include <vector>
+ 
+ #include "kiss_icp/core/Deskew.hpp"
++#include "WeakCorrection.hpp"
+ #include "kiss_icp/core/Threshold.hpp"
+ #include "kiss_icp/core/VoxelHashMap.hpp"
+ 
+ namespace kiss_icp::pipeline {
+ 
+ struct KISSConfig {
++    WeakConfig weak;
+     // map params
+     double voxel_size = 1.0;
+     double max_range = 100.0;
+@@ -69,6 +71,9 @@
+     bool HasMoved();
+ 
+ public:
++    WeakPrediction weak_prediction;
++    WeakDiagnostics weak_diagnostics;
++
+     // Extra C++ API to facilitate ROS debugging
+     std::vector<Eigen::Vector3d> LocalMap() const { return local_map_.Pointcloud(); };
+     std::vector<Sophus::SE3d> poses() const { return poses_; };

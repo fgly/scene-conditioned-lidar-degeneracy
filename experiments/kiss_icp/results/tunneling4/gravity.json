@@ -1,0 +1,65 @@
+{
+  "start": 0,
+  "end_exclusive": 2128,
+  "up_world": [
+    -0.015847781426895358,
+    -0.001789707791804968,
+    0.9998728142968312
+  ],
+  "samples": 47,
+  "acceleration_mean_imu": [
+    -0.005389890651481146,
+    0.003920007851272029,
+    9.773276775441271
+  ],
+  "acceleration_std_imu": [
+    0.05449180475090158,
+    0.035262998080135555,
+    0.04387482937231324
+  ],
+  "acceleration_norm": 9.773279047830494,
+  "gyro_mean_norm": 0.016630240152559737,
+  "lidar_z_up_angle_deg": 0.9138215196093521,
+  "imu_topic": "/imu/data",
+  "imu_frame_ids": [
+    "imu_link"
+  ],
+  "imu_stamp_range": [
+    1706585262.9467332,
+    1706585263.4065988
+  ],
+  "R_lidar_imu": [
+    [
+      0.9998707000322362,
+      -0.004966428345853601,
+      -0.015294371727277977
+    ],
+    [
+      0.004933528671791876,
+      0.9999854362028803,
+      -0.002188076091135463
+    ],
+    [
+      0.01530501590627312,
+      0.0021123379515339716,
+      0.9998806401348549
+    ]
+  ],
+  "calibration": "/mnt/f/GEODE/calibration_files/alpha_config.yaml",
+  "calibration_sha256": "e324648331dba1b43136ce3cefd741a76bcc2be372b2946bb6a6ef57a9e80c56",
+  "convention": "GEODE alpha T_IMU_LiDAR maps lidar to IMU; R_lidar_imu=nearest_SO3(R_imu_lidar).T",
+  "bag": "/mnt/f/GEODE/sensor_data/metro_tunnel/Tunneling_tunnel4_alpha.bag",
+  "gravity_method": "Initial +/-0.5s mean calibrated specific force, frozen in restart LiDAR world gauge.",
+  "initial_acceleration_anchor_imu": [
+    -0.005389890651481146,
+    0.003920007851272029,
+    9.773276775441271
+  ],
+  "initial_orientation_xyzw": [
+    0.0002816046471707523,
+    -0.00013274101365823301,
+    -0.9900009036064149,
+    -0.14106005430221558
+  ],
+  "limitation": "Initial acceleration/IMU bias and native attitude error may tilt estimate; no GT or LiDAR odometry used. IMU supplies gravity axes only; no pose fusion."
+}

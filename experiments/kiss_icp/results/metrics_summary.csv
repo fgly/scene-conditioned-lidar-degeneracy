@@ -1,0 +1,7 @@
+﻿sequence,configuration,method,frames,reference_supported_frames,APE_RMSE_m,PIE10_RMSE_m,source_experiment,min_range_m,max_range_m,voxel_size_m,open_translation_weight
+GEODE Offroad3 Beta,R0,KISS-ICP,3264,2720,9.2928668780984,1.3189480411967895,kiss_icp_offroad3_tune_20261111,5.0,100.0,1.0,0.0
+GEODE Offroad3 Beta,R0,Ours,3264,2720,1.7327817549751932,0.6452109675148336,kiss_icp_offroad3_tune_20261111,5.0,100.0,1.0,0.2
+GEODE Tunneling4 Alpha,voxel05,KISS-ICP,2128,1829,0.24831240530868823,0.23682596551759696,kiss_icp_pointnext_simple_20261111,5.0,100.0,0.5,0.0
+GEODE Tunneling4 Alpha,voxel05,Ours,2128,1829,0.22834356576139483,0.21669423362177845,kiss_icp_pointnext_simple_20261111,5.0,100.0,0.5,0.5
+Oxford CC03,voxel05,KISS-ICP,3123,3123,0.0712486032974583,0.08340095690460747,kiss_icp_pointnext_simple_20261111,5.0,100.0,0.5,0.0
+Oxford CC03,voxel05,Ours,3123,3123,0.0722751682096798,0.08168179673297168,kiss_icp_pointnext_simple_20261111,5.0,100.0,0.5,0.5

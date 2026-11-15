@@ -1,0 +1,191 @@
+{
+  "upstream": {
+    "repository": "https://github.com/PRBonn/kiss-icp",
+    "version": "v0.3.0",
+    "commit": "460c6f2cc3616c122c42006898036df9c20b636f"
+  },
+  "checkpoint": "log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth",
+  "checkpoint_sha256": "d7def7645e6d90d1363ab0febf9d2d1e525e6424ae29edb855926a4671e0cac5",
+  "inference": {
+    "backbone": "pointnext",
+    "num_point": 2048,
+    "batch_size": 16,
+    "seed": 42,
+    "original_dataset_order": [
+      {
+        "name": "GEODE_Tunneling_tunnel4_alpha",
+        "frames": 2128
+      },
+      {
+        "name": "GEODE_Offroad4_alpha",
+        "frames": 4454
+      },
+      {
+        "name": "GEODE_Offroad3_beta",
+        "frames": 3264
+      },
+      {
+        "name": "SubT_ds4",
+        "frames": 4815
+      },
+      {
+        "name": "Oxford_Christ_Church_03",
+        "frames": 3123
+      }
+    ],
+    "note": "Archived predictions are included. Original GPU inference used CPU-initialized FPS RNG; the repository helper draws RNG on the input device."
+  },
+  "kiss": {
+    "max_range": 100.0,
+    "min_range": 5.0,
+    "max_points_per_voxel": 20,
+    "initial_threshold": 2.0,
+    "min_motion_th": 0.1,
+    "deskew": true
+  },
+  "class_confidence_min": 0.5,
+  "dir_exist_min": 0.0,
+  "dir_bin_confidence_min": 0.0,
+  "omega_tunnel_translation": 0.5,
+  "omega_rotation": 0.0,
+  "sequences": {
+    "tunneling4": {
+      "dataset": "GEODE_Tunneling_tunnel4_alpha",
+      "frames": 2128,
+      "configuration": "voxel05",
+      "voxel_size": 0.5,
+      "omega_open_translation": 0.5,
+      "up_world": [
+        -0.015847781426895358,
+        -0.001789707791804968,
+        0.9998728142968312
+      ],
+      "gt_max_gap_s": 1.0,
+      "reference_sha256": "50f9919589c95886d902a7a44efd94f2b6627037ca23490deddb3838f9639740",
+      "reference_right_multiply": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "input_points_sha256": "643ed1bedd6dfeff15655014a67dbdd1c1acaa075b3ca2a9f6c105ca2a099766",
+      "sampled_input_sha256": "107d0fdb15a3bd42de839beee9565fe8c60287b9f8db04ffee03d43ad89660e4",
+      "source_experiment": "kiss_icp_pointnext_simple_20261111/runs/GEODE_Tunneling_tunnel4_alpha/voxel05/B",
+      "pointcloud_topic": "/velodyne_points",
+      "source_bag_name": "Tunneling_tunnel4_alpha.bag",
+      "reference_name": "Tunneling_tunnel4.txt"
+    },
+    "offroad3": {
+      "dataset": "GEODE_Offroad3_beta",
+      "frames": 3264,
+      "configuration": "R0",
+      "voxel_size": 1.0,
+      "omega_open_translation": 0.2,
+      "up_world": [
+        -0.012397208089300844,
+        0.016528686864438674,
+        0.9997865330870024
+      ],
+      "gt_max_gap_s": 0.1,
+      "reference_sha256": "1f458c6091f68e21e83aa2a558a6332ed0cfe4437cf7ac8262dbeb0279460c63",
+      "reference_right_multiply": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "input_points_sha256": "e506a81e09697ee186a39de4494994d04d7f1b8d22d38ffbc3fbd10172b05fba",
+      "sampled_input_sha256": "42df60ea35c33fdb80edc5802dceed4eb857ce6ed3e9ac402e4319597f513db4",
+      "source_experiment": "kiss_icp_offroad3_tune_20261111/runs/full/R0_B",
+      "pointcloud_topic": "/ouster/points",
+      "source_bag_name": "Offroad3_beta.bag",
+      "reference_name": "Offroad3_gt_sorted.tum"
+    },
+    "oxford_cc03": {
+      "dataset": "Oxford_Christ_Church_03",
+      "frames": 3123,
+      "configuration": "voxel05",
+      "voxel_size": 0.5,
+      "omega_open_translation": 0.5,
+      "up_world": [
+        0.13235690991448112,
+        -0.04893602895211133,
+        0.9899933906184869
+      ],
+      "gt_max_gap_s": 0.15,
+      "reference_sha256": "133e16bd01cf8559610f80a7706982368b5df37cb2f8912cf69eeed2e20e990d",
+      "reference_right_multiply": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "input_points_sha256": "4188000cab2666f5b79e1fa07d143b29545e0f78a4c8ce0ee91fc5d60f423a8f",
+      "sampled_input_sha256": "131a94c46790287fbfe6db4eb12e0d10bce0d1faed645e674d5d46d4db69c1eb",
+      "source_experiment": "kiss_icp_pointnext_simple_20261111/runs/Oxford_Christ_Church_03/voxel05/B",
+      "pointcloud_topic": "/hesai/pandar",
+      "source_bag_name": "1710755015_2024-03-18-09-43-36_0.bag",
+      "reference_name": "groundtruth_lidar.tum"
+    }
+  }
+}

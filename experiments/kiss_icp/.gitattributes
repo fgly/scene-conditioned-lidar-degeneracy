@@ -1,0 +1,4 @@
+# Preserve archived CSV/TUM bytes and source hashes on Windows and Linux.
+* -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Unified-diff context lines intentionally contain a single leading space.
+pipeline.patch whitespace=-blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
