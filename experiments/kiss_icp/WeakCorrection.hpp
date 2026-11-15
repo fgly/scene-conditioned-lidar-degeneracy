@@ -8,12 +8,12 @@ namespace kiss_icp::pipeline {
 struct WeakConfig {
     bool enabled = false;
     double omega_translation = 0.5;
-    double omega_open_translation = -1.; // -1 preserves legacy shared-weight behavior
+    double omega_open_translation = -1.; // Use omega_translation when unset.
     double omega_rotation = 0.5;
     double class_confidence_min = 0.5;
     double dir_exist_min = 0.5;
     double dir_bin_confidence_min = 0.0;
-    // World gauge is the first scan's LiDAR frame, not assumed to be level.
+    // World coordinates use the first LiDAR frame.
     Eigen::Vector3d up_world = Eigen::Vector3d::Zero();
 };
 struct WeakPrediction {
@@ -50,10 +50,7 @@ inline Sophus::SE3d CorrectWeak(const Sophus::SE3d &pred, const Sophus::SE3d &ic
     bool eligible=cfg.enabled && p.class_confidence>=cfg.class_confidence_min;
     if(eligible && p.class_id==0 && p.dir_exist>=cfg.dir_exist_min && p.dir_bin_confidence>=cfg.dir_bin_confidence_min) {
         if(!p.axis_lidar.allFinite() || p.axis_lidar.norm()<1e-12) throw std::invalid_argument("invalid tunnel axis");
-        // Both T_pred and T_ICP map current LiDAR coordinates to world.
-        // xi=Log(T_pred^-1*T_ICP) is a right increment in the predicted current
-        // LiDAR basis. d_world=R_pred*d_lidar; R_pred^T*d_world=d_lidar.
-        // Translation of the frame origin must NOT enter this vector transform.
+        // Log(pred^-1 * icp) and axis_lidar share the predicted LiDAR basis.
         diag.axis_tangent=p.axis_lidar.normalized();
         diag.translation_projector=diag.axis_tangent*diag.axis_tangent.transpose();
     } else if(eligible && p.class_id==1) {
@@ -63,7 +60,7 @@ inline Sophus::SE3d CorrectWeak(const Sophus::SE3d &pred, const Sophus::SE3d &ic
     }
     diag.applied=(omega_t>0 && diag.translation_projector.squaredNorm()>0) ||
                  (cfg.omega_rotation>0 && diag.rotation_projector.squaredNorm()>0);
-    // Preserve the original returned matrix exactly for disabled/nondegenerate/zero weight.
+    // Keep pass-through poses byte-identical to ICP.
     Sophus::SE3d result=icp;
     if(diag.applied) {
         diag.corrected.head<3>()-=omega_t*diag.translation_projector*diag.raw.head<3>();

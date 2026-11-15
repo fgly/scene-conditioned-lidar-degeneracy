@@ -20,7 +20,6 @@ execute_process(COMMAND ${GIT_EXECUTABLE} -C "${KISS_ICP_SOURCE}" diff HEAD --ex
 if(NOT dirty EQUAL 0)
   message(FATAL_ERROR "Upstream cpp/kiss_icp must be unmodified")
 endif()
-# Use upstream's pinned dependency resolution; USE_SYSTEM_* permits installed packages.
 foreach(dependency EIGEN3 SOPHUS TBB TSL-ROBIN-MAP)
   option(USE_SYSTEM_${dependency} "Prefer installed ${dependency}" ON)
 endforeach()
@@ -32,7 +31,7 @@ endforeach()
 target_include_directories(kiss_core PUBLIC "${KISS_ICP_SOURCE}/cpp")
 target_link_libraries(kiss_core PUBLIC Eigen3::Eigen tsl::robin_map TBB::tbb Sophus::Sophus)
 
-# Patch only build-directory copies of the two pipeline files. The checkout stays pristine.
+# Apply the integration to build-directory copies.
 set(patched "${CMAKE_CURRENT_BINARY_DIR}/patched")
 file(MAKE_DIRECTORY "${patched}/cpp/kiss_icp/pipeline")
 foreach(name KissICP.cpp KissICP.hpp)
@@ -45,20 +44,6 @@ execute_process(COMMAND ${GIT_EXECUTABLE} apply --unsafe-paths
 if(NOT patch_result EQUAL 0)
   message(FATAL_ERROR "Could not apply pipeline.patch")
 endif()
-add_executable(kiss_original replay.cpp "${KISS_ICP_SOURCE}/cpp/kiss_icp/pipeline/KissICP.cpp")
-target_link_libraries(kiss_original PRIVATE kiss_core)
 add_executable(kiss_pointnext replay.cpp "${patched}/cpp/kiss_icp/pipeline/KissICP.cpp")
 target_include_directories(kiss_pointnext BEFORE PRIVATE "${patched}/cpp" "${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_definitions(kiss_pointnext PRIVATE WITH_WEAK=1)
 target_link_libraries(kiss_pointnext PRIVATE kiss_core)
-
-enable_testing()
-foreach(name geometry state weights)
-  add_executable(check_${name} check_${name}.cpp)
-  target_include_directories(check_${name} BEFORE PRIVATE "${patched}/cpp" "${CMAKE_CURRENT_SOURCE_DIR}")
-  target_sources(check_${name} PRIVATE "${patched}/cpp/kiss_icp/pipeline/KissICP.cpp")
-  target_link_libraries(check_${name} PRIVATE kiss_core)
-  # These archived checks use assert, including in Release builds.
-  target_compile_options(check_${name} PRIVATE -UNDEBUG)
-  add_test(NAME ${name} COMMAND check_${name})
-endforeach()

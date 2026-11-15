@@ -4,7 +4,6 @@ This model maps one single-frame point cloud to degeneracy scene predictions:
 input ``points`` is [B, C, N], and outputs are ``class_logits`` [B, 3],
 ``dir_exist_logit`` [B, 1], ``dir_xy_unit`` [B, 2],
 ``dir_bin_logits`` [B, 12], and ``rz_logit`` [B, 1].
-The release build uses PointNeXt as the only backbone.
 """
 
 import torch
@@ -18,7 +17,7 @@ except ImportError:  # Allows importing as models.deg_scene_model.
 
 
 def _normalize_backbone_name(backbone):
-    """Normalize the release backbone name."""
+    """Normalize the backbone name."""
 
     name = str(backbone).strip().lower().replace("-", "").replace("_", "")
     if name == "pointnext":
@@ -27,7 +26,7 @@ def _normalize_backbone_name(backbone):
 
 
 def infer_backbone_from_state_dict(state_dict, default="pointnext"):
-    """Return the release backbone for checkpoints that do not store args."""
+    """Fallback for checkpoints without backbone metadata."""
 
     return _normalize_backbone_name(default)
 
@@ -94,7 +93,6 @@ class DegSceneModel(nn.Module):
         class_logits = self.class_head(feature)  # [B, 3]
         dir_exist_logit = self.dir_exist_head(feature)  # [B, 1]
         raw_dir_xy = self.dir_xy_head(feature)  # [B, 2]
-        # raw_dir_xy -> L2 normalize -> dir_xy_unit, preserving [B, 2].
         dir_xy_unit = F.normalize(raw_dir_xy, p=2, dim=-1, eps=1e-6)  # [B, 2]
         dir_bin_logits = self.dir_bin_head(feature)  # [B, num_dir_bins]
         rz_logit = self.rz_head(feature)  # [B, 1]

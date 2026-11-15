@@ -4,7 +4,7 @@
 [![Backbone](https://img.shields.io/badge/Backbone-PointNeXt-green)]()
 [![License](https://img.shields.io/badge/License-MIT-lightgrey)]()
 
-This repository contains the implementation of **Scene-Conditioned LiDAR Degeneracy Prediction With Geometric Statistical Label Generation**. The method predicts scene-level LiDAR degeneracy from a single point cloud and estimates the tunnel-axis direction for tunnel-like scenes.
+PointNeXt predicts LiDAR degeneracy from a single scan and estimates the tunnel axis in tunnel-like scenes.
 
 Paper: coming soon
 
@@ -16,7 +16,7 @@ Demo video: [YouTube](https://www.youtube.com/watch?v=wnZXSvyz6-0)
   <img src="assets/framework.png" width="95%">
 </p>
 
-The pipeline contains two parts: offline geometric label generation and an online degeneracy prior network. The offline stage generates scene degeneracy labels and tunnel-axis direction labels from point-cloud geometric statistics. The online stage uses a PointNeXt backbone to predict the degeneracy state and direction prior from a single LiDAR scan.
+Offline geometric statistics provide scene and tunnel-axis labels. A PointNeXt model predicts the scene class and tunnel axis from a single scan.
 
 Representative accumulated point clouds from the downstream validation sequences (height-colored top views; red lines show the integrated trajectory):
 
@@ -37,8 +37,6 @@ Representative accumulated point clouds from the downstream validation sequences
 
 The replay dashboard shows the input point cloud, geometric statistics, predicted scene label, and direction-bin output.
 
-A full demonstration video is available on [YouTube](https://www.youtube.com/watch?v=wnZXSvyz6-0).
-
 ### Open-like / non-degenerate sequence replay
 
 <p align="center">
@@ -51,17 +49,9 @@ A full demonstration video is available on [YouTube](https://www.youtube.com/wat
   <img src="assets/pointnext_tunnel_replay_preview.gif" width="95%">
 </p>
 
-## Highlights
-
-- Geometric statistical label generation for LiDAR degeneracy scenes.
-- Three-class scene prediction: tunnel-like, open-like, and non-degenerate/other.
-- Tunnel-axis direction prediction using axial direction bins.
-- Circular neighbor-weighted direction supervision for axial bin classification.
-- PointNeXt-based single-frame point-cloud inference.
-
 ## Installation
 
-Please install PyTorch according to your CUDA environment from the official PyTorch instructions.
+Install PyTorch for your CUDA environment, then install the remaining dependencies:
 
 ```bash
 git clone https://github.com/fgly/scene-conditioned-lidar-degeneracy.git
@@ -102,7 +92,7 @@ point_clouds/frame_000003.npy,test,nondeg_or_other,0.0,0.0,0,0,0
 
 ## Pretrained Model
 
-The released PointNeXt checkpoint is placed at:
+PointNeXt checkpoint:
 
 ```text
 log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth
@@ -223,7 +213,7 @@ If you find this repository useful, please cite:
 
 ## Acknowledgements
 
-This implementation uses a [PointNeXt-style](https://github.com/guochengqian/pointnext?utm_source=chatgpt.com) point-cloud backbone. The manuscript experiments use samples from the [GEODE dataset](https://thisparticle.github.io/geode/?utm_source=chatgpt.com).
+The backbone follows [PointNeXt](https://github.com/guochengqian/pointnext). Experiments use the [GEODE dataset](https://thisparticle.github.io/geode/).
 
 ## License
 
@@ -231,6 +221,4 @@ This project is released under the MIT License. See [LICENSE](LICENSE).
 
 ## Downstream SLAM Validation
 
-PointNeXt scene and tunnel-axis predictions are integrated into [KISS-ICP v0.3.0](https://github.com/PRBonn/kiss-icp/tree/v0.3.0) to suppress selected translation corrections before map and motion-state updates. In the three illustrated configurations, APE RMSE changes from **0.2483 to 0.2283 m** on Tunneling4 and **9.2929 to 1.7328 m** on Offroad3; Oxford CC03 changes from **0.07125 to 0.07228 m**, with slightly lower PIE10. These are post-hoc selected configurations with matched baselines; gains are configuration-dependent, and Offroad3 may overlap the training sources.
-
-See [integration code, configurations, paired results, and reproduction instructions](experiments/kiss_icp/README.md). Only the integration patch is included; KISS-ICP is obtained separately from its original project.
+The [KISS-ICP v0.3.0 integration](experiments/kiss_icp/README.md) uses PointNeXt predictions to suppress translation updates along tunnel axes or in the horizontal plane before updating the map and motion state. See the linked instructions to build and run it on a ROS1 bag or a point-cloud cache.

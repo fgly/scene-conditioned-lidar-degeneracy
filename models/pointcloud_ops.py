@@ -1,9 +1,4 @@
-"""Point-cloud sampling and neighborhood query helpers for PointNeXt.
-
-The functions in this module use [B, N, C] tensors internally. They are kept
-small and framework-local so the release model does not expose legacy backbone
-modules in its public API.
-"""
+"""PointNeXt sampling and neighborhood queries using [B, N, C] tensors."""
 
 import torch
 
