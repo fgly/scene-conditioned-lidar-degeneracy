@@ -181,6 +181,8 @@ def summarize_predictions(
         bin_adj_acc = float("nan")
         bin_mae = float("nan")
     bin_size_deg = 180.0 / float(num_dir_bins)
+    centers = np.deg2rad((merged["pred_dir_bin"] + .5) * bin_size_deg)
+    bin_axes = np.column_stack((np.cos(centers), np.sin(centers)))
     return {
         "class_accuracy": cls_acc,
         "macro_f1": macro_f1(merged["pred_class"], merged["gt_class"], num_classes),
@@ -192,5 +194,6 @@ def summarize_predictions(
         "tunnel_dir_bin_adjacent_accuracy": bin_adj_acc,
         "tunnel_dir_bin_mae": bin_mae,
         "tunnel_dir_bin_mae_deg": bin_mae * bin_size_deg if not np.isnan(bin_mae) else float("nan"),
+        "tunnel_axis_mae_deg": angle_error_deg(bin_axes, merged["gt_dir_xy"], tunnel_valid & tunnel_bin_valid),
         "merged": merged,
     }

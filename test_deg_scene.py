@@ -22,7 +22,7 @@ from tqdm import tqdm
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(BASE_DIR, "models"))
 
-from data_utils.DegSceneDataLoader import DegSceneDataLoader
+from data_utils.DegSceneDataLoader import DegSceneDataLoader, checkpoint_input_options
 from models.deg_scene_model import DegSceneModel, infer_backbone_from_state_dict
 from utils.deg_metrics import collect_batch_predictions, summarize_predictions
 
@@ -37,12 +37,14 @@ def parse_args():
     parser.add_argument("--data_root", default="")
     parser.add_argument("--split", default="test")
     parser.add_argument("--batch_size", type=int, default=16)
-    parser.add_argument("--num_point", type=int, default=1024)
+    parser.add_argument("--num_point", type=int, help="defaults to the training checkpoint")
     parser.add_argument("--input_channel", type=int, default=3)
     parser.add_argument("--num_dir_bins", type=int, default=12)
     parser.add_argument("--backbone", choices=["pointnext"], default=None)
     parser.add_argument("--use_features", action="store_true")
-    parser.add_argument("--use_uniform_sample", action="store_true")
+    sampling = parser.add_mutually_exclusive_group()
+    sampling.add_argument("--use_uniform_sample", dest="sampling", action="store_const", const="fps")
+    sampling.add_argument("--no_uniform_sample", dest="sampling", action="store_const", const="first")
     parser.add_argument("--no_normalize_xyz", action="store_true")
     parser.add_argument("--use_cpu", action="store_true")
     parser.add_argument("--gpu", default="0")
@@ -135,6 +137,7 @@ def write_summary_files(args, checkpoint_path: Path, checkpoint: dict, dataset_s
         "tunnel_dir_adjacent": float(metrics["tunnel_dir_bin_adjacent_accuracy"]),
         "tunnel_dir_bin_mae": float(metrics["tunnel_dir_bin_mae"]),
         "tunnel_dir_deg_mae": float(metrics["tunnel_dir_bin_mae_deg"]),
+        "tunnel_axis_mae_deg": float(metrics["tunnel_axis_mae_deg"]),
         "prediction_csv": str(out_csv.resolve()),
     }
 
@@ -165,20 +168,21 @@ def main(args):
 
     os.environ["CUDA_VISIBLE_DEVICES"] = args.gpu
     device = torch.device("cpu" if args.use_cpu or not torch.cuda.is_available() else "cuda")
+    checkpoint_path = resolve_checkpoint_path(args)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    num_point, sampling, normalize = checkpoint_input_options(checkpoint, args.num_point, args.sampling)
     dataset = DegSceneDataLoader(
         args.label_path,
-        args.num_point,
+        num_point,
         args.split,
         args.data_root,
         args.use_features,
-        not args.no_normalize_xyz,
-        args.use_uniform_sample,
+        normalize and not args.no_normalize_xyz,
+        sampling == "fps",
         num_dir_bins=args.num_dir_bins,
         deterministic_sample=True,
     )
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False, num_workers=4)
-    checkpoint_path = resolve_checkpoint_path(args)
-    checkpoint = torch.load(checkpoint_path, map_location=device)
     print_checkpoint_summary(checkpoint_path, checkpoint)
     state = checkpoint.get("model_state_dict", checkpoint)
     ckpt_args = checkpoint.get("args", {}) if isinstance(checkpoint, dict) else {}
@@ -236,6 +240,7 @@ def main(args):
     print(f"dir_exist Accuracy: {metrics['dir_exist_accuracy']:.6f}")
     print(f"rz Accuracy: {metrics['rz_accuracy']:.6f}")
     print(f"Tunnel dir_xy angle error (deg): {metrics['tunnel_angle_error_deg']:.6f}")
+    print(f"Tunnel axis MAE (deg): {metrics['tunnel_axis_mae_deg']:.6f}")
     print(f"Tunnel dir bin Accuracy: {metrics['tunnel_dir_bin_accuracy']:.6f}")
     print(f"Tunnel dir bin Adjacent Accuracy: {metrics['tunnel_dir_bin_adjacent_accuracy']:.6f}")
     print(f"Tunnel dir bin MAE: {metrics['tunnel_dir_bin_mae']:.6f}")

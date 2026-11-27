@@ -10,9 +10,23 @@ from rosbags.rosbag1 import Writer
 from rosbags.typesys import Stores, get_typestore
 
 from run import decode_scan, prepare_cache, training_fps
+from data_utils.DegSceneDataLoader import checkpoint_input_options, pc_normalize, sample_raw_xyz
 
 
 class IntegrationChecks(unittest.TestCase):
+    def test_checkpoint_cache_input_and_livox_clock(self):
+        xyz = np.random.default_rng(9).uniform(-20., 20., (5000, 3)).astype(np.float32)
+        xyz[:3] = [[0., 0., 0.], [90., 0., 0.], [np.nan, 0., 0.]]
+        chosen = np.random.default_rng(42).choice(len(xyz) - 3, 4096, replace=False)
+        for count in [1024, 2048]:
+            options = checkpoint_input_options({'args': {'num_point': count, 'input_sampling': 'cache'}})
+            self.assertEqual(options, (count, 'cache', True))
+            np.testing.assert_array_equal(sample_raw_xyz(xyz, *options), pc_normalize(xyz[3:][chosen[:count]]))
+        msg = NS(timebase=27_000_000_000, point_num=2,
+                 header=NS(stamp=NS(sec=1_700_000_000, nanosec=0)),
+                 points=[NS(x=1., y=2., z=3., offset_time=0), NS(x=2., y=3., z=4., offset_time=100_000_000)])
+        np.testing.assert_array_equal(decode_scan(msg)['t'], [1_700_000_000., 1_700_000_000.1])
+
     def test_signed_time_and_finite_filter(self):
         fields = [NS(name=n, offset=4 * i, datatype=7, count=1)
                   for i, n in enumerate(['x', 'y', 'z', 'time'])]

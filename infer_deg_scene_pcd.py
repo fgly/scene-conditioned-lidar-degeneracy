@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from data_utils.DegSceneDataLoader import checkpoint_input_options, sample_raw_xyz
+
 try:
     import open3d as o3d
 except ImportError:
@@ -24,52 +26,6 @@ CLASS_NAMES = {
     1: "open_like",
     2: "nondeg_or_other",
 }
-
-
-def pc_normalize(xyz: np.ndarray) -> np.ndarray:
-    centroid = np.mean(xyz, axis=0)
-    xyz = xyz - centroid
-    radius = np.max(np.sqrt(np.sum(xyz ** 2, axis=1)))
-    return xyz / max(float(radius), 1e-6)
-
-
-def farthest_point_sample(points: np.ndarray, npoint: int) -> np.ndarray:
-    """
-    Deterministic numpy FPS.
-    points: [N, C]
-    """
-    n, _ = points.shape
-    xyz = points[:, :3]
-
-    centroids = np.zeros((npoint,), dtype=np.int64)
-    distance = np.ones((n,), dtype=np.float64) * 1e10
-
-    # fixed start: farthest from origin
-    farthest = int(np.argmax(np.sum(xyz ** 2, axis=1)))
-
-    for i in range(npoint):
-        centroids[i] = farthest
-        centroid = xyz[farthest]
-        dist = np.sum((xyz - centroid) ** 2, axis=1)
-        mask = dist < distance
-        distance[mask] = dist[mask]
-        farthest = int(np.argmax(distance))
-
-    return points[centroids]
-
-
-def sample_points(points: np.ndarray, num_point: int, use_fps: bool = True) -> np.ndarray:
-    n = points.shape[0]
-
-    if n >= num_point:
-        if use_fps:
-            return farthest_point_sample(points, num_point)
-        return points[:num_point]
-
-    # deterministic padding when points are fewer than num_point
-    extra_num = num_point - n
-    extra_idx = np.arange(extra_num) % n
-    return np.concatenate([points, points[extra_idx]], axis=0)
 
 
 def read_pcd_xyz(pcd_path: str) -> np.ndarray:
@@ -92,25 +48,26 @@ def main():
     parser = argparse.ArgumentParser("infer_deg_scene_pcd")
     parser.add_argument("--pcd", required=True, help="input .pcd file")
     parser.add_argument("--checkpoint", required=True, help="best_model.pth path")
-    parser.add_argument("--num_point", type=int, default=2048)
+    parser.add_argument("--num_point", type=int, help="defaults to checkpoint training point count")
     parser.add_argument("--input_channel", type=int, default=3)
     parser.add_argument("--num_dir_bins", type=int, default=12)
     parser.add_argument("--backbone", choices=["pointnext"], default=None)
     parser.add_argument("--use_cpu", action="store_true")
-    parser.add_argument("--no_fps", action="store_true", help="disable FPS and use first num_point points")
+    sampling = parser.add_mutually_exclusive_group()
+    sampling.add_argument("--sampling", choices=["cache", "fps", "first"], help="defaults to checkpoint sampling")
+    sampling.add_argument("--no_fps", dest="sampling", action="store_const", const="first", help="legacy alias for --sampling first")
     args = parser.parse_args()
 
     device = torch.device("cpu" if args.use_cpu or not torch.cuda.is_available() else "cuda")
 
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    num_point, sampling, normalize = checkpoint_input_options(checkpoint, args.num_point, args.sampling)
     xyz = read_pcd_xyz(args.pcd)
-    points = sample_points(xyz, args.num_point, use_fps=not args.no_fps)
-    points[:, :3] = pc_normalize(points[:, :3])
+    points = sample_raw_xyz(xyz, num_point, sampling, normalize)
 
     # [N, C] -> [1, C, N]
     points_tensor = torch.from_numpy(points.astype(np.float32)).unsqueeze(0).transpose(2, 1).contiguous()
     points_tensor = points_tensor.to(device)
-
-    checkpoint = torch.load(args.checkpoint, map_location=device)
 
     ckpt_args = checkpoint.get("args", {})
     input_channel = int(ckpt_args.get("input_channel", args.input_channel))
@@ -141,7 +98,8 @@ def main():
         print("\n========== DegScene Inference ==========")
         print(f"PCD file       : {args.pcd}")
         print(f"Checkpoint     : {args.checkpoint}")
-        print(f"num_point      : {args.num_point}")
+        print(f"num_point      : {num_point}")
+        print(f"sampling       : {sampling}")
         print(f"device         : {device}")
         print("----------------------------------------")
         print(f"scene_type     : {class_name}  class_id={class_id}")

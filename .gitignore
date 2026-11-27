@@ -96,15 +96,12 @@ log/deg_scene/*
 !log/deg_scene/smoke_pointnext_bs8_ep2/
 !log/deg_scene/smoke_pointnext_bs8_ep2/**
 
-# Model weights are ignored by default; the smoke release checkpoint is small
-# enough for normal GitHub storage and is intentionally included.
+# Keep locally trained weights out of source control.
 checkpoints/
 *.ckpt
 *.pth
 *.pt
 *.onnx
-!log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/
-!log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth
 
 # Keep source packages with data-related names.
 !data_utils/

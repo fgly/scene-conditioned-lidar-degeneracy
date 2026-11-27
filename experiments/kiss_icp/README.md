@@ -25,7 +25,7 @@ python experiments/kiss_icp/run.py \
   --checkpoint /path/to/best_model.pth --output outputs/tunneling4
 ```
 
-The runner exports the scans, predicts PointNeXt priors, and writes `trajectory.tum`. The output directory must be new. Use `--count 20` for a short run or `--device cpu` without CUDA. `--binary` overrides the default build path.
+The runner exports the scans, predicts PointNeXt priors, and writes `trajectory.tum`. The output directory must be new. Use `--count 20` for a short run or `--device cpu` without CUDA. `--binary` overrides the default build path. To reproduce an uncorrected baseline with the same native engine, pass `--baseline` in place of `--checkpoint`.
 
 For an existing cache, replace `--bag` with `--cache /data/cache`. A cache contains `points.bin` and `frames.csv`. Run Python and the native executable in the same Linux/WSL environment.
 
@@ -35,13 +35,13 @@ For an existing cache, replace `--bag` with `--cache /data/cache`. A cache conta
 | `offroad3` | `/ouster/points` | 1.0 | 0.2 |
 | `oxford_cc03` | `/hesai/pandar` | 0.5 | 0.5 |
 
-`config.json` holds the ICP parameters, checkpoint path and sequence settings. `up_world` is the calibrated gravity direction in the first LiDAR frame; supply the appropriate value when adding a sequence. Obtain scans separately from [GEODE](https://thisparticle.github.io/geode/) or [Oxford Spires](https://huggingface.co/datasets/ori-drs/oxford_spires_dataset).
+`config.json` holds the ICP parameters and sequence settings. Use `--config` to supply your own sequence settings. `up_world` is the calibrated gravity direction in the first LiDAR frame. Obtain scans separately from [GEODE](https://thisparticle.github.io/geode/) or [Oxford Spires](https://huggingface.co/datasets/ori-drs/oxford_spires_dataset).
 
-Cache records are 24-byte little-endian values: float32 XYZ at offsets 0/4/8, zero padding at 12, and float64 absolute seconds at 16. Each frame-table row contains `frame,offset_bytes,kept_points,time_min,time_max`. Export preserves native point order and times, removing only nonfinite or zero XYZ. Velodyne uses header plus signed `time` seconds; Ouster uses header plus `t` nanoseconds; Hesai uses absolute `timestamp` seconds.
+Cache records contain float32 XYZ, four padding bytes and float64 epoch seconds in 24 little-endian bytes. Each frame-table row contains `frame,offset_bytes,kept_points,time_min,time_max`. Velodyne point time is header plus signed `time` seconds, Ouster is header plus `t` nanoseconds, and Hesai uses absolute `timestamp` seconds. For Livox CustomMsg, use native per-point offsets with the ROS scan header as the epoch anchor when the device counter is relative.
 
 ## Method
 
-PointNeXt uses 2048 raw XYZ points, farthest-point sampling, centering and unit-radius normalization. Inference uses seed 42 and batches of 16. Internal FPS retains the training code's CPU RNG initialization on CUDA. Optional `--samples /data/samples.f32` accepts raw float32 `[frames,2048,3]` samples to skip outer FPS.
+PointNeXt uses the point count and sampling convention recorded in the training checkpoint. In `cache` mode, the raw scan is filtered to finite XYZ at ranges in (0.5, 80] m, sampled without replacement to at most 4096 points with per-scan seed 42, then truncated or padded in order to the model's input count. Inference uses centering, unit-radius scaling, and batches of 16. `--num_point` and `--sampling` override metadata. Optional `--samples /data/samples.f32` accepts sampled raw float32 `[frames,num_point,3]` points and applies the checkpoint's normalization.
 
 For `xi = Log(T_pred^-1 T_icp)`, the hook suppresses tunnel-axis translation by 0.5 or gravity-orthogonal translation by the configured Open weight. Class confidence must be at least 0.5. Tunnel axes come from the 12-bin direction head; angle is `(bin + 0.5) * 15 degrees`, with opposite directions equivalent. Other predictions pass through unchanged. Rotation suppression is zero; untrained auxiliary heads are unused.
 

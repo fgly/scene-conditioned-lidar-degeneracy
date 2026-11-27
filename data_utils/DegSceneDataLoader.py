@@ -107,12 +107,52 @@ def farthest_point_sample(
     return points[centroids]
 
 
+def checkpoint_input_options(checkpoint, num_point=None, sampling=None):
+    """Resolve input settings shared by checkpoint consumers."""
+    options = checkpoint.get("args", {})
+    if not isinstance(options, dict):
+        options = vars(options)
+    if sampling is None:
+        sampling = options.get("input_sampling")
+        if sampling is None:
+            if options.get("use_uniform_sample", True):
+                sampling = "fps"
+            else:
+                sampling = "cache" if options.get("strict_sequence_split") else "first"
+    count = int(options.get("num_point", 2048) if num_point is None else num_point)
+    if sampling not in {"cache", "fps", "first"} or count < 1:
+        raise ValueError("Expected positive point count and cache, fps or first sampling")
+    return count, sampling, not options.get("no_normalize_xyz", False)
+
+
+def sample_raw_xyz(points, num_point, sampling, normalize=True):
+    """Apply the selected training input convention to one raw LiDAR scan."""
+    xyz = np.asarray(points, dtype=np.float32)[:, :3]
+    valid = np.isfinite(xyz).all(axis=1)
+    if sampling == "cache":
+        radius = np.linalg.norm(xyz, axis=1)
+        xyz = xyz[valid & (radius > .5) & (radius <= 80.)]
+        indices = np.random.default_rng(42).choice(len(xyz), min(len(xyz), 4096), replace=False)
+        xyz = xyz[indices]
+    else:
+        xyz = xyz[valid]
+    if len(xyz) == 0:
+        raise ValueError("Point cloud contains no usable XYZ")
+    if len(xyz) < num_point:
+        sampled = xyz[np.arange(num_point) % len(xyz)]
+    elif sampling == "fps":
+        sampled = farthest_point_sample(xyz, num_point, start_idx=int(np.argmax(np.sum(xyz**2, axis=1))))
+    else:
+        sampled = xyz[:num_point]
+    return pc_normalize(sampled) if normalize else sampled
+
+
 def _load_rows(label_path: str) -> List[Dict[str, Any]]:
     """Load label rows from a supported table-like file."""
 
     suffix = Path(label_path).suffix.lower()
     if suffix == ".csv":
-        with open(label_path, newline="") as f:
+        with open(label_path, newline="", encoding="utf-8-sig") as f:
             return list(csv.DictReader(f))
     if suffix in {".json", ".jsonl"}:
         with open(label_path) as f:
@@ -288,6 +328,7 @@ class DegSceneDataLoader(Dataset):
         seed: int = 0,
         num_dir_bins: int = DEFAULT_NUM_DIR_BINS,
         deterministic_sample: bool = False,
+        augment_yaw: bool = False,
     ):
         """Create a dataset over the requested split.
 
@@ -322,6 +363,7 @@ class DegSceneDataLoader(Dataset):
         self.seed = seed
         self.num_dir_bins = int(num_dir_bins)
         self.deterministic_sample = deterministic_sample
+        self.augment_yaw = augment_yaw
 
         np.random.seed(seed)
         random.seed(seed)
@@ -450,6 +492,14 @@ class DegSceneDataLoader(Dataset):
             points = points[:, 0:3]
 
         item = self._labels_from_row(row)
+        if self.augment_yaw:
+            theta = np.random.uniform(0., 2. * np.pi)
+            c, s = np.cos(theta), np.sin(theta)
+            rotation = np.array([[c, s], [-s, c]], dtype=np.float32)
+            points[:, :2] = points[:, :2] @ rotation
+            if item["dir_xy_valid"]:
+                item["dir_xy_gt"] = item["dir_xy_gt"] @ rotation
+                item["dir_bin_gt"] = np.int64(direction_bin_from_xy(*item["dir_xy_gt"], self.num_dir_bins))
         item["points"] = points.astype(np.float32)
         item["sample_id"] = str(row.get("sample_id", Path(point_path).stem))
         item["file_path"] = point_path

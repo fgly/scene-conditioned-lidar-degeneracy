@@ -109,10 +109,6 @@ python test_deg_scene.py \
   --label_path path/to/labels/deg_scene_labels.csv \
   --data_root path/to/dataset_root \
   --checkpoint path/to/best_model.pth \
-  --backbone pointnext \
-  --num_point 2048 \
-  --input_channel 3 \
-  --use_uniform_sample \
   --use_cpu
 ```
 
@@ -123,35 +119,28 @@ python test_deg_scene.py \
 python infer_deg_scene_pcd.py \
   --pcd path/to/example.pcd \
   --checkpoint path/to/best_model.pth \
-  --backbone pointnext \
-  --num_point 2048 \
   --use_cpu
 ```
 
+Evaluation and raw-scan inference read the input point count and sampling convention from the checkpoint. Raw-scan inference accepts `--num_point` and `--sampling` overrides for older checkpoints.
+
 ## Training
+
+Use sequence-disjoint label splits with precomputed cloud caches for the current training protocol. Each CSV row needs its source `sequence` and assigned `split`.
 
 ```bash
 python train_deg_scene.py \
   --label_path path/to/labels/deg_scene_labels.csv \
   --data_root path/to/dataset_root \
-  --num_point 2048 \
-  --batch_size 200 \
-  --epoch 100 \
-  --input_channel 3 \
-  --backbone pointnext \
-  --use_uniform_sample \
-  --num_dir_bins 12 \
-  --learning_rate 0.0003 \
-  --lambda_cls 0.5 \
-  --lambda_mag 0.2 \
-  --lambda_tun 2.0 \
-  --lambda_rz 0.2 \
-  --lambda_lock 0.1 \
-  --dir_bin_smoothing 0.8 \
+  --strict_sequence_split --joint_validation \
+  --input_sampling cache --num_point 1024 \
+  --batch_size 24 --learning_rate 0.0003 \
+  --lambda_cls 1.0 --lambda_tun 1.0 --dir_neighbor_gamma 0.8 \
+  --class_sampling_power 0.5 --augment_yaw \
   --log_dir pointnext_run
 ```
 
-Training logs and checkpoints are written to `log/deg_scene/<log_dir>/`.
+`--num_point 2048` uses a larger cached-cloud prefix. `--class_sampling_power 0` uses natural frequencies. `--init_checkpoint /path/to/previous.pth` initializes model parameters from a local checkpoint. Training logs, configuration, and checkpoints are written to `log/deg_scene/<log_dir>/`.
 
 ## Geometric Label Generation
 

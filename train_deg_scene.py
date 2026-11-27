@@ -7,7 +7,9 @@ existence, rz, tunnel xy-axis angle error, and tunnel direction-bin metrics.
 """
 
 import argparse
+from collections import Counter
 import datetime
+import json
 import logging
 import os
 import random
@@ -16,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, WeightedRandomSampler
 from tqdm import tqdm
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -45,6 +47,8 @@ def parse_args():
     parser.add_argument("--backbone", choices=["pointnext"], default="pointnext")
     parser.add_argument("--use_features", action="store_true", help="use channels beyond xyz")
     parser.add_argument("--use_uniform_sample", action="store_true")
+    parser.add_argument("--input_sampling", choices=["cache"],
+                        help="Record that the input files use the relabeler cache sampling protocol")
     parser.add_argument("--no_normalize_xyz", action="store_true")
     parser.add_argument("--use_cpu", action="store_true")
     parser.add_argument("--gpu", default="0")
@@ -59,6 +63,13 @@ def parse_args():
     parser.add_argument("--lambda_lock", type=float, default=0.1)
     parser.add_argument("--dir_bin_smoothing", type=float, default=0.0)
     parser.add_argument("--dir_neighbor_gamma", type=float, default=0.8)
+    parser.add_argument("--strict_sequence_split", action="store_true")
+    parser.add_argument("--balance_classes", action="store_true")
+    parser.add_argument("--class_sampling_power", type=float, default=None)
+    parser.add_argument("--init_checkpoint")
+    parser.add_argument("--joint_validation", action="store_true")
+    parser.add_argument("--augment_yaw", action="store_true")
+    parser.add_argument("--patience", type=int, default=0)
     return parser.parse_args()
 
 
@@ -152,6 +163,24 @@ def metrics_for_checkpoint(metrics):
     return compact
 
 
+def joint_validation_score(metrics):
+    matrix = np.asarray(metrics["confusion_matrix"])
+    true_positives = matrix.diagonal()
+    precision = true_positives / np.maximum(1, matrix.sum(axis=0))
+    recall = true_positives / np.maximum(1, matrix.sum(axis=1))
+    axis_mae = float(metrics["tunnel_axis_mae_deg"])
+    if not np.isfinite(axis_mae):
+        raise ValueError("Joint validation requires valid tunnel direction labels")
+    macro = float(metrics["macro_f1"])
+    score = .70 * macro + .15 * precision[0] + .10 * recall[0] + .05 * (1. - axis_mae / 90.)
+    metrics["per_class_precision"] = precision
+    metrics["per_class_recall"] = recall
+    return (float(score), macro, float(precision[0]), -axis_mae), (
+        f"score={score:.4f} macroF1={macro:.4f} tunnelPrecision={precision[0]:.4f} "
+        f"tunnelRecall={recall[0]:.4f} axialMAE={axis_mae:.4f}"
+    )
+
+
 def run_one_epoch(model, loader, optimizer, device, loss_weights):
     """Run one train or evaluation epoch.
 
@@ -197,8 +226,14 @@ def main(args):
     """Configure data, model, optimizer, scheduler, and run training epochs."""
 
     os.environ["CUDA_VISIBLE_DEVICES"] = args.gpu
+    if args.input_sampling == "cache" and (args.use_uniform_sample or args.no_normalize_xyz):
+        raise ValueError("The relabeler cache protocol uses prefix sampling and unit-radius normalization")
     set_random_seed(args.seed)
+    if args.strict_sequence_split and not args.use_cpu and not torch.cuda.is_available():
+        raise RuntimeError("CUDA is unavailable for this run, use --use_cpu to train explicitly on CPU")
     device = torch.device("cpu" if args.use_cpu or not torch.cuda.is_available() else "cuda")
+    if args.joint_validation and not args.strict_sequence_split:
+        raise ValueError("Joint validation requires --strict_sequence_split")
     timestr = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M")
     exp_dir = Path("log/deg_scene") / (args.log_dir or timestr)
     checkpoints_dir = exp_dir / "checkpoints"
@@ -224,6 +259,7 @@ def main(args):
         seed=args.seed,
         num_dir_bins=args.num_dir_bins,
         deterministic_sample=False,
+        augment_yaw=args.augment_yaw,
     )
     val_set = DegSceneDataLoader(
         args.label_path,
@@ -237,7 +273,17 @@ def main(args):
         num_dir_bins=args.num_dir_bins,
         deterministic_sample=True,
     )
-    if len(val_set) == 0:
+    if args.strict_sequence_split:
+        train_sequences = {row["sequence"] for row in train_set.rows}
+        val_sequences = {row["sequence"] for row in val_set.rows}
+        if not train_sequences or not val_sequences or train_sequences & val_sequences:
+            raise ValueError("Strict training requires disjoint nonempty train and validation sequences")
+        for split, dataset in (("train", train_set), ("val", val_set)):
+            support = Counter(int(row["class_gt"]) for row in dataset.rows)
+            if set(support) != {0, 1, 2}:
+                raise ValueError(f"{split} has incomplete class support: {support}")
+        (exp_dir / "train_config.json").write_text(json.dumps(vars(args), indent=2), encoding="utf-8")
+    elif len(val_set) == 0:
         val_set = DegSceneDataLoader(
             args.label_path,
             args.num_point,
@@ -252,13 +298,23 @@ def main(args):
         )
     generator = torch.Generator()
     generator.manual_seed(args.seed)
+    sampler = None
+    power = args.class_sampling_power if args.class_sampling_power is not None else (.5 if args.balance_classes else 0.)
+    if not 0. <= power <= 1.:
+        raise ValueError("Class sampling power must be between 0 and 1")
+    if power:
+        classes = [int(train_set._labels_from_row(row)["class_gt"]) for row in train_set.rows]
+        counts = Counter(classes)
+        sampler = WeightedRandomSampler([counts[c] ** -power for c in classes], len(classes), generator=generator)
+        log_string(logger, f"Train class counts {dict(counts)}, sampling weights proportional to count**-{power}.")
     drop_last_train = len(train_set) % args.batch_size == 1 and len(train_set) > args.batch_size
     if drop_last_train:
         log_string(logger, "Dropping the final one-sample training batch to keep BatchNorm stable.")
     train_loader = DataLoader(
         train_set,
         batch_size=args.batch_size,
-        shuffle=True,
+        shuffle=sampler is None,
+        sampler=sampler,
         num_workers=args.num_workers,
         drop_last=drop_last_train,
         worker_init_fn=seed_worker if args.num_workers else None,
@@ -283,6 +339,9 @@ def main(args):
         num_dir_bins=args.num_dir_bins,
         backbone=args.backbone,
     ).to(device)
+    if args.init_checkpoint:
+        initial = torch.load(args.init_checkpoint, map_location="cpu", weights_only=True)
+        model.load_state_dict(initial["model_state_dict"], strict=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate, weight_decay=args.decay_rate) if args.optimizer == "Adam" else torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9, weight_decay=args.decay_rate)
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=20, gamma=0.7)
     loss_weights = DegLossWeights(
@@ -296,6 +355,7 @@ def main(args):
     )
 
     best_score = None
+    best_epoch = 0
     for epoch in range(args.epoch):
         log_string(logger, f"Epoch {epoch + 1}/{args.epoch}")
         train_losses, train_metrics = run_one_epoch(model, train_loader, optimizer, device, loss_weights)
@@ -304,14 +364,24 @@ def main(args):
         log_string(logger, format_metrics("Train", train_metrics))
         monitor_metrics = train_metrics
         if val_loader is not None:
-            with torch.no_grad():
+            with torch.random.fork_rng(devices=[torch.cuda.current_device()] if device.type == "cuda" else []), torch.no_grad():
+                if args.strict_sequence_split:
+                    torch.manual_seed(args.seed)
                 val_losses, val_metrics = run_one_epoch(model, val_loader, None, device, loss_weights)
             log_string(logger, "Val loss total={loss:.4f} L_cls={L_cls:.4f} L_dir={L_dir:.4f}".format(**val_losses))
             log_string(logger, format_metrics("Val", val_metrics))
             monitor_metrics = val_metrics
         score, score_text = checkpoint_score(monitor_metrics)
-        if best_score is None or score >= best_score:
+        if args.joint_validation:
+            score, score_text = joint_validation_score(monitor_metrics)
+            log_string(logger, f"Val {score_text}")
+        elif args.strict_sequence_split:
+            score = (monitor_metrics["macro_f1"], monitor_metrics["tunnel_dir_bin_accuracy"],
+                     -monitor_metrics["tunnel_axis_mae_deg"])
+            score_text = f"macroF1={score[0]:.4f} tunnelBinAcc={score[1]:.4f} axialMAE={-score[2]:.4f}"
+        if best_score is None or (score > best_score if args.strict_sequence_split else score >= best_score):
             best_score = score
+            best_epoch = epoch + 1
             best_metrics = metrics_for_checkpoint(monitor_metrics)
             torch.save(
                 {
@@ -347,6 +417,9 @@ def main(args):
             },
             checkpoints_dir / "last_model.pth",
         )
+        if args.patience and epoch + 1 - best_epoch >= args.patience:
+            log_string(logger, f"Early stopping after {args.patience} epochs without validation improvement.")
+            break
 
 
 if __name__ == "__main__":
