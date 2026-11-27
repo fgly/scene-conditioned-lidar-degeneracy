@@ -37,6 +37,7 @@ def parse_args():
     parser.add_argument("--data_root", default="")
     parser.add_argument("--split", default="test")
     parser.add_argument("--batch_size", type=int, default=16)
+    parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--num_point", type=int, help="defaults to the training checkpoint")
     parser.add_argument("--input_channel", type=int, default=3)
     parser.add_argument("--num_dir_bins", type=int, default=12)
@@ -167,6 +168,7 @@ def main(args):
     """Run checkpoint evaluation and write the per-sample CSV report."""
 
     os.environ["CUDA_VISIBLE_DEVICES"] = args.gpu
+    torch.manual_seed(args.seed)
     device = torch.device("cpu" if args.use_cpu or not torch.cuda.is_available() else "cuda")
     checkpoint_path = resolve_checkpoint_path(args)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)

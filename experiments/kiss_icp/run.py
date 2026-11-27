@@ -15,7 +15,6 @@ import torch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parents[1]))
 from data_utils.DegSceneDataLoader import checkpoint_input_options, pc_normalize, sample_raw_xyz
-from models import pointnext_backbone
 from models.deg_scene_model import DegSceneModel
 
 PACKED = np.dtype({'names': ['x', 'y', 'z', 't'],
@@ -99,27 +98,10 @@ def prepare_cache(bag, topic, output, count=None):
         raise ValueError(f'Expected {count or "at least one"} scans, found {total}')
 
 
-def training_fps(xyz, npoint):
-    """Match the training helper's CPU RNG initialization, including on CUDA."""
-    batch, count, _ = xyz.shape
-    centroids = torch.zeros(batch, npoint, dtype=torch.long).to(xyz.device)
-    distance = torch.ones(batch, count).to(xyz.device) * 1e10
-    farthest = torch.randint(0, count, (batch,), dtype=torch.long).to(xyz.device)
-    indices = torch.arange(batch, dtype=torch.long).to(xyz.device)
-    for i in range(npoint):
-        centroids[:, i] = farthest
-        centroid = xyz[indices, farthest, :].view(batch, 1, 3)
-        dist = torch.sum((xyz - centroid) ** 2, -1)
-        distance = torch.where(dist < distance, dist, distance)
-        farthest = torch.argmax(distance, dim=-1)
-    return centroids
-
-
 def predict(cache, frames, checkpoint, output, device, samples=None, num_point=None, sampling=None):
     torch.set_num_threads(4)
     torch.manual_seed(42)
     torch.use_deterministic_algorithms(True)
-    pointnext_backbone.farthest_point_sample = training_fps
     model = DegSceneModel(backbone='pointnext', input_channel=3, num_dir_bins=12).to(device).eval()
     state = torch.load(checkpoint, map_location='cpu', weights_only=True)
     num_point, sampling, normalize = checkpoint_input_options(state, num_point, sampling)

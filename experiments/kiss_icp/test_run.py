@@ -9,8 +9,9 @@ import torch
 from rosbags.rosbag1 import Writer
 from rosbags.typesys import Stores, get_typestore
 
-from run import decode_scan, prepare_cache, training_fps
+from run import decode_scan, prepare_cache
 from data_utils.DegSceneDataLoader import checkpoint_input_options, pc_normalize, sample_raw_xyz
+from models.pointcloud_ops import farthest_point_sample
 
 
 class IntegrationChecks(unittest.TestCase):
@@ -69,7 +70,7 @@ class IntegrationChecks(unittest.TestCase):
             torch.manual_seed(42)
             xyz = torch.tensor([[[0., 0., 0.], [1., 0., 0.],
                                  [0., 1., 0.], [1., 1., 0.]]], device=device)
-            self.assertEqual(training_fps(xyz, 4).cpu().tolist(), [[2, 1, 0, 3]])
+            self.assertEqual(farthest_point_sample(xyz, 4).cpu().tolist(), [[2, 1, 0, 3]])
 
 
 if __name__ == '__main__':

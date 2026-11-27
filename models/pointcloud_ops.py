@@ -50,15 +50,14 @@ def farthest_point_sample(xyz, npoint):
     batch_size, num_points, _ = xyz.shape
     centroids = torch.zeros(batch_size, npoint, dtype=torch.long, device=device)
     distance = torch.full((batch_size, num_points), 1e10, device=device)
-    farthest = torch.randint(0, num_points, (batch_size,), dtype=torch.long, device=device)
+    farthest = torch.randint(0, num_points, (batch_size,), dtype=torch.long).to(device)
     batch_indices = torch.arange(batch_size, dtype=torch.long, device=device)
     for i in range(npoint):
         centroids[:, i] = farthest
         centroid = xyz[batch_indices, farthest, :].view(batch_size, 1, 3)
         dist = torch.sum((xyz - centroid) ** 2, dim=-1)
-        mask = dist < distance
-        distance[mask] = dist[mask]
-        farthest = torch.max(distance, dim=-1)[1]
+        distance = torch.where(dist < distance, dist, distance)
+        farthest = torch.argmax(distance, dim=-1)
     return centroids
 
 

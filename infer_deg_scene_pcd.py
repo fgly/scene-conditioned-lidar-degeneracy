@@ -53,10 +53,12 @@ def main():
     parser.add_argument("--num_dir_bins", type=int, default=12)
     parser.add_argument("--backbone", choices=["pointnext"], default=None)
     parser.add_argument("--use_cpu", action="store_true")
+    parser.add_argument("--seed", type=int, default=42)
     sampling = parser.add_mutually_exclusive_group()
     sampling.add_argument("--sampling", choices=["cache", "fps", "first"], help="defaults to checkpoint sampling")
     sampling.add_argument("--no_fps", dest="sampling", action="store_const", const="first", help="legacy alias for --sampling first")
     args = parser.parse_args()
+    torch.manual_seed(args.seed)
 
     device = torch.device("cpu" if args.use_cpu or not torch.cuda.is_available() else "cuda")
 
