@@ -22,10 +22,10 @@ cmake --build experiments/kiss_icp/build -j4
 ```bash
 python experiments/kiss_icp/run.py \
   --sequence tunneling4 --bag /data/Tunneling_tunnel4_alpha.bag \
-  --output outputs/tunneling4
+  --checkpoint /path/to/best_model.pth --output outputs/tunneling4
 ```
 
-The runner exports the scans, predicts PointNeXt priors, and writes `trajectory.tum`. The output directory must be new. Use `--count 20` for a short run or `--device cpu` without CUDA. `--binary` and `--checkpoint` override the default build and checkpoint paths.
+The runner exports the scans, predicts PointNeXt priors, and writes `trajectory.tum`. The output directory must be new. Use `--count 20` for a short run or `--device cpu` without CUDA. `--binary` overrides the default build path.
 
 For an existing cache, replace `--bag` with `--cache /data/cache`. A cache contains `points.bin` and `frames.csv`. Run Python and the native executable in the same Linux/WSL environment.
 

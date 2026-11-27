@@ -90,25 +90,9 @@ point_clouds/frame_000002.npy,val,open_like,0.0,0.0,0,0,0
 point_clouds/frame_000003.npy,test,nondeg_or_other,0.0,0.0,0,0,0
 ```
 
-## Pretrained Model
+## Model weights
 
-PointNeXt checkpoint:
-
-```text
-log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth
-```
-
-The directory also contains the corresponding evaluation logs:
-
-```text
-log/deg_scene/smoke_pointnext_bs8_ep2/
-|-- checkpoints/
-|   `-- best_model.pth
-|-- eval_test_metrics.json
-|-- eval_val_results.txt
-|-- train.log
-`-- README.md
-```
+Train PointNeXt locally and pass your checkpoint with `--checkpoint`. The previous training and evaluation logs are retained.
 
 ## Quick Start
 
@@ -118,13 +102,13 @@ log/deg_scene/smoke_pointnext_bs8_ep2/
 python tools/smoke_test_deg_scene.py
 ```
 
-### Evaluate the released checkpoint
+### Evaluate a local checkpoint
 
 ```bash
 python test_deg_scene.py \
   --label_path path/to/labels/deg_scene_labels.csv \
   --data_root path/to/dataset_root \
-  --log_dir smoke_pointnext_bs8_ep2 \
+  --checkpoint path/to/best_model.pth \
   --backbone pointnext \
   --num_point 2048 \
   --input_channel 3 \
@@ -132,14 +116,13 @@ python test_deg_scene.py \
   --use_cpu
 ```
 
-`--log_dir smoke_pointnext_bs8_ep2` resolves to `log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth`. You can also pass an explicit checkpoint with `--checkpoint`.
 
 ### Inference on a single PCD
 
 ```bash
 python infer_deg_scene_pcd.py \
   --pcd path/to/example.pcd \
-  --checkpoint log/deg_scene/smoke_pointnext_bs8_ep2/checkpoints/best_model.pth \
+  --checkpoint path/to/best_model.pth \
   --backbone pointnext \
   --num_point 2048 \
   --use_cpu
@@ -190,7 +173,7 @@ Training logs and checkpoints are written to `log/deg_scene/<log_dir>/`.
 |-- models/                  # PointNeXt backbone and degeneracy prediction heads
 |-- tools/                   # Label generation and smoke-test tools
 |-- utils/                   # Metrics and helper functions
-|-- log/deg_scene/           # Released checkpoint and evaluation logs
+|-- log/deg_scene/           # Historical training and evaluation logs
 |-- train_deg_scene.py       # Training entry
 |-- test_deg_scene.py        # Evaluation entry
 |-- infer_deg_scene_pcd.py   # Single-frame PCD inference entry
