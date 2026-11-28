@@ -126,21 +126,24 @@ Evaluation and raw-scan inference read the input point count and sampling conven
 
 ## Training
 
-Use sequence-disjoint label splits with precomputed cloud caches for the current training protocol. Each CSV row needs its source `sequence` and assigned `split`.
+Use sequence-disjoint label splits with precomputed cloud caches. Each CSV row needs its source `sequence` and assigned `split`. This recipe uses the selected fine-tuning configuration and initializes weights from a previous PointNeXt checkpoint.
 
 ```bash
 python train_deg_scene.py \
   --label_path path/to/labels/deg_scene_labels.csv \
   --data_root path/to/dataset_root \
+  --init_checkpoint path/to/previous_pointnext.pth \
   --strict_sequence_split --joint_validation \
   --input_sampling cache --num_point 1024 \
-  --batch_size 24 --learning_rate 0.0003 \
-  --lambda_cls 1.0 --lambda_tun 1.0 --dir_neighbor_gamma 0.8 \
+  --batch_size 40 --learning_rate 0.0002 \
+  --optimizer Adam --decay_rate 0.0001 \
+  --lambda_cls 1.0 --lambda_tun 0.5 --dir_neighbor_gamma 0.8 \
   --class_sampling_power 0.5 --augment_yaw \
+  --epoch 10 --patience 5 --seed 42 --num_workers 0 \
   --log_dir pointnext_run
 ```
 
-`--num_point 2048` uses a larger cached-cloud prefix. `--class_sampling_power 0` uses natural frequencies. `--init_checkpoint /path/to/previous.pth` initializes model parameters from a local checkpoint. Training logs, configuration, and checkpoints are written to `log/deg_scene/<log_dir>/`.
+`--num_point 2048` uses a larger cached-cloud prefix. `--class_sampling_power 0` uses natural frequencies. Training logs, configuration, and checkpoints are written to `log/deg_scene/<log_dir>/`.
 
 ## Geometric Label Generation
 
