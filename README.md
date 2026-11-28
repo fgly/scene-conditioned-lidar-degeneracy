@@ -126,7 +126,7 @@ Evaluation and raw-scan inference read the input point count and sampling conven
 
 ## Training
 
-Use sequence-disjoint label splits with precomputed cloud caches. Each CSV row needs its source `sequence` and assigned `split`. This recipe uses the selected fine-tuning configuration and initializes weights from a previous PointNeXt checkpoint.
+Use sequence-disjoint label splits with precomputed cloud caches. Each CSV row needs its source `sequence` and assigned `split`. Build each cache from finite XYZ scans in metre units by retaining ranges in (0.5, 80] m and selecting up to 4,096 rows without replacement with NumPy `default_rng(42)` per scan. Preserve the selected order and save the unnormalized rows. This recipe uses the selected fine-tuning configuration and initializes weights from a previous PointNeXt checkpoint.
 
 ```bash
 python train_deg_scene.py \
