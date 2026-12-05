@@ -8,8 +8,6 @@ PointNeXt predicts LiDAR degeneracy from a single scan and estimates the tunnel 
 
 Paper: coming soon
 
-Demo video: [YouTube](https://www.youtube.com/watch?v=wnZXSvyz6-0)
-
 ## Overview
 
 <p align="center">
@@ -51,12 +49,9 @@ The replay dashboard shows the input point cloud, geometric statistics, predicte
 
 ## Installation
 
-Install PyTorch for your CUDA environment, then install the remaining dependencies:
+Download and extract the repository ZIP. From the extracted repository root, install PyTorch for your CUDA environment, then install the remaining dependencies:
 
 ```bash
-git clone https://github.com/fgly/scene-conditioned-lidar-degeneracy.git
-cd scene-conditioned-lidar-degeneracy
-
 conda create -n degnet python=3.9 -y
 conda activate degnet
 
@@ -171,19 +166,6 @@ python train_deg_scene.py \
 |-- infer_deg_scene_pcd.py   # Single-frame PCD inference entry
 |-- requirements.txt
 `-- README.md
-```
-
-## Citation
-
-If you find this repository useful, please cite:
-
-```bibtex
-@misc{scene_conditioned_lidar_degeneracy,
-  title  = {Scene-Conditioned LiDAR Degeneracy Prediction With Geometric Statistical Label Generation},
-  author = {Guanyu Qian},
-  year   = {2026},
-  note   = {Code available at https://github.com/fgly/scene-conditioned-lidar-degeneracy}
-}
 ```
 
 ## Acknowledgements
